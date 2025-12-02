@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rodrigo Pistón | Software Engineer</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link href='https://unpkg.com/css.gg@2.0.0/icons/css/all.css' rel='stylesheet'>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Dependencies -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- THREE.JS -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.164.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script src="https://unpkg.com/framer-motion@10.12.16/dist/framer-motion.js"></script>
+
+    <style>
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            font-family: 'Manrope', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .serif-font { font-family: 'Italiana', serif; }
+        .sans-font { font-family: 'Manrope', sans-serif; }
+
+        /* Layers */
+        #starfield-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        #three-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .overlay-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 10%;
+        }
+
+        .interactive { pointer-events: auto; }
+
+        /* Liquid Glass UI - White/Monochrome Style */
+        .glass-ui {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .glass-ui:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .minimal-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 10px 24px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .minimal-btn:hover { 
+            background: #fff; 
+            color: #000; 
+            border-color: #fff;
+        }
+
+        .progress-line {
+            position: fixed;
+            right: 40px; top: 50%;
+            transform: translateY(-50%);
+            width: 1px; height: 200px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 20;
+        }
+        .progress-indicator {
+            position: absolute; top: 0; left: -1px;
+            width: 3px; height: 40px;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+            transition: top 0.5s ease-out;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 9vw, 8rem);
+            line-height: 0.85;
+            color: #fff;
+            mix-blend-mode: normal;
+        }
+
+        .tag {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: transparent;
+            padding: 6px 12px;
+            margin-right: 6px; margin-bottom: 6px;
+            display: inline-block;
+            color: #ddd;
+            font-weight: 400;
+        }
+
+        .gg-icon { transform: scale(1.1); margin-right: 8px; }
+        .gg-icon-lg { transform: scale(1.5); margin-bottom: 1rem; color: #fff; display: inline-block; }
+        
+        .skill-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+            transition: color 0.3s;
+        }
+        .skill-item:hover { color: #fff; }
+
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050505; z-index: 999;
+            display: flex; justify-content: center; align-items: center;
+            transition: opacity 1s ease;
+        }
+        .loader-line {
+            width: 0%; height: 1px; background: #fff;
+            animation: load 1.5s ease-in-out forwards;
+        }
+        @keyframes load { to { width: 200px; } }
+    </style>
+</head>
+<body>
+    <div id="loader"><div class="loader-line"></div></div>
+    <div id="root"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        window.THREE = THREE;
+        const event = new Event('three-ready');
+        window.dispatchEvent(event);
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+        const { motion, AnimatePresence } = window.Motion;
+
+        // --- CONTENT DATA ---
+        const content = {
+            es: {
+                role: "Software Engineer",
+                hero: { line1: "RODRIGO", line2: "PISTÓN" },
+                intro: "Ingeniero de Software agnóstico a la tecnología. Mi valor no reside en una sola herramienta, sino en la capacidad de adaptar arquitecturas robustas y resolver problemas complejos en cualquier entorno, desde sistemas legacy hasta nubes modernas.",
+                sections: ["Inicio", "Proyectos", "Habilidades", "Contacto"],
+                projects: [
+                    { id: 1, title: "IoT Control", type: "Mobile App", desc: "Gestión de dispositivos industriales en tiempo real con latencia <50ms.", stack: ["Flutter", "Azure IoT", ".NET"], icon: "gg-smartphone-chip" },
+                    { id: 2, title: "Pharma Gateway", type: "System Architecture", desc: "Gateway OPC-UA de alta concurrencia para laboratorios.", stack: [".NET 8", "C#", "Docker"], icon: "gg-server" },
+                    { id: 3, title: "Agro B2B", type: "Platform", desc: "Marketplace agrícola con roles dinámicos y pagos seguros.", stack: ["Supabase", "Flutter", "Cloud"], icon: "gg-shopping-bag" },
+                    { id: 4, title: "Core Banking", type: "API", desc: "Módulo de transferencias interbancarias de alto volumen.", stack: ["SQL Server", ".NET Core"], icon: "gg-data" }
+                ],
+                skills: { 
+                    t1: "Capacidades Técnicas", 
+                    list: [
+                        { name: "Arquitectura .NET & C#", icon: "gg-code-slash" },
+                        { name: "Cloud Infrastructure (Azure)", icon: "gg-cloud" },
+                        { name: "DevOps & CI/CD", icon: "gg-git-pull" },
+                        { name: "System Design & Microservices", icon: "gg-components" },
+                        { name: "Frontend Moderno (Angular/Flutter)", icon: "gg-browser" },
+                        { name: "Database Optimization", icon: "gg-database" }
+                    ]
+                }
+            },
+            en: {
+                role: "Software Engineer",
+                hero: { line1: "RODRIGO", line2: "PISTÓN" },
+                intro: "Technology-agnostic Software Engineer. My value lies not in a single tool, but in the ability to adapt robust architectures and solve complex problems in any environment, from legacy systems to modern clouds.",
+                sections: ["Home", "Projects", "Skills", "Contact"],
+                projects: [
+                    { id: 1, title: "IoT Control", type: "Mobile App", desc: "Real-time industrial device management with <50ms latency.", stack: ["Flutter", "Azure IoT", ".NET"], icon: "gg-smartphone-chip" },
+                    { id: 2, title: "Pharma Gateway", type: "System Architecture", desc: "High-concurrency OPC-UA gateway for laboratories.", stack: [".NET 8", "C#", "Docker"], icon: "gg-server" },
+                    { id: 3, title: "Agro B2B", type: "Platform", desc: "Agricultural marketplace with dynamic roles and secure payments.", stack: ["Supabase", "Flutter", "Cloud"], icon: "gg-shopping-bag" },
+                    { id: 4, title: "Core Banking", type: "API", desc: "High-volume interbank transfer module.", stack: ["SQL Server", ".NET Core"], icon: "gg-data" }
+                ],
+                skills: { 
+                    t1: "Technical Capabilities", 
+                    list: [
+                        { name: ".NET & C# Architecture", icon: "gg-code-slash" },
+                        { name: "Cloud Infrastructure (Azure)", icon: "gg-cloud" },
+                        { name: "DevOps & CI/CD", icon: "gg-git-pull" },
+                        { name: "System Design & Microservices", icon: "gg-components" },
+                        { name: "Modern Frontend (Angular/Flutter)", icon: "gg-browser" },
+                        { name: "Database Optimization", icon: "gg-database" }
+                    ]
+                }
+            }
+        };
+
+        // --- 1. STARFIELD 2D (Subtle Background) ---
+        const StarfieldBackground = () => {
+            const canvasRef = useRef(null);
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const context = canvas.getContext('2d');
+                
+                let width = window.innerWidth;
+                let height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+
+                const STAR_COUNT = 150;
+                let stars = [];
+                let baseZ = 0.1; 
+
+                for(let i = 0; i < STAR_COUNT; i++) {
+                    stars.push({
+                        x: Math.random() * width - width/2,
+                        y: Math.random() * height - height/2,
+                        z: Math.random() * 2000 
+                    });
+                }
+
+                function updateAndDraw() {
+                    context.clearRect(0,0,width,height); // Clear to let Galaxy show through
+                    
+                    let speed = baseZ + (window.currentScrollVelocity || 0) * 0.05;
+                    context.fillStyle = '#fff';
+
+                    const cx = width / 2;
+                    const cy = height / 2;
+
+                    stars.forEach(star => {
+                        star.z -= speed;
+                        if (star.z <= 0) {
+                            star.z = 2000;
+                            star.x = Math.random() * width - cx;
+                            star.y = Math.random() * height - cy;
+                        }
+                        const k = 128.0 / star.z;
+                        const px = star.x * k + cx;
+                        const py = star.y * k + cy;
+
+                        if (px >= 0 && px <= width && py >= 0 && py <= height) {
+                            const size = (1 - star.z / 2000) * 1.5;
+                            context.beginPath();
+                            context.arc(px, py, size, 0, Math.PI * 2);
+                            context.fill();
+                        }
+                    });
+                    requestAnimationFrame(updateAndDraw);
+                }
+                updateAndDraw();
+
+                const handleResize = () => {
+                    width = window.innerWidth;
+                    height = window.innerHeight;
+                    canvas.width = width;
+                    canvas.height = height;
+                };
+                window.addEventListener('resize', handleResize);
+                return () => window.removeEventListener('resize', handleResize);
+            }, []);
+
+            return <canvas ref={canvasRef} id="starfield-canvas" style={{ width: '100%', height: '100%' }} />;
+        };
+
+        // --- 2. THREE SCENE (Wireframe + GALAXY FLOOR) ---
+        const ThreeScene = ({ setSection, setScrollProgress }) => {
+            useEffect(() => {
+                if (!window.THREE) return;
+
+                const container = document.getElementById('three-canvas');
+                const scene = new window.THREE.Scene();
+                // Fog to fade galaxy into darkness
+                scene.fog = new window.THREE.FogExp2(0x050505, 0.02);
+
+                const camera = new window.THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+                const renderer = new window.THREE.WebGLRenderer({ alpha: true, antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                container.appendChild(renderer.domElement);
+
+                // --- GALAXY GENERATOR (Monochrome) ---
+                const generateGalaxy = () => {
+                    const parameters = {
+                        count: 20000,
+                        size: 0.08,
+                        radius: 40,
+                        branches: 3,
+                        spin: 1,
+                        randomness: 0.2,
+                        randomnessPower: 3,
+                        insideColor: '#ffffff',
+                        outsideColor: '#333333' // Grey fade
+                    };
+
+                    const geometry = new window.THREE.BufferGeometry();
+                    const positions = new Float32Array(parameters.count * 3);
+                    const colors = new Float32Array(parameters.count * 3);
+
+                    const colorInside = new window.THREE.Color(parameters.insideColor);
+                    const colorOutside = new window.THREE.Color(parameters.outsideColor);
+
+                    for(let i = 0; i < parameters.count; i++) {
+                        const i3 = i * 3;
+
+                        // Position
+                        const radius = Math.random() * parameters.radius;
+                        const spinAngle = radius * parameters.spin;
+                        const branchAngle = (i % parameters.branches) / parameters.branches * Math.PI * 2;
+
+                        const randomX = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+                        const randomY = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+                        const randomZ = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+
+                        positions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
+                        positions[i3 + 1] = randomY * 2; // Flat galaxy
+                        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+                        // Color (Mix based on radius)
+                        const mixedColor = colorInside.clone();
+                        mixedColor.lerp(colorOutside, radius / parameters.radius);
+
+                        colors[i3] = mixedColor.r;
+                        colors[i3 + 1] = mixedColor.g;
+                        colors[i3 + 2] = mixedColor.b;
+                    }
+
+                    geometry.setAttribute('position', new window.THREE.BufferAttribute(positions, 3));
+                    geometry.setAttribute('color', new window.THREE.BufferAttribute(colors, 3));
+
+                    const material = new window.THREE.PointsMaterial({
+                        size: parameters.size,
+                        sizeAttenuation: true,
+                        depthWrite: false,
+                        blending: window.THREE.AdditiveBlending,
+                        vertexColors: true
+                    });
+
+                    const galaxy = new window.THREE.Points(geometry, material);
+                    return galaxy;
+                };
+
+                const world = new window.THREE.Group();
+                scene.add(world);
+
+                // ADD GALAXY (Replacing Grid)
+                const galaxy = generateGalaxy();
+                galaxy.position.y = -10; 
+                galaxy.position.z = -20;
+                // Tilt it slightly to see the spiral
+                galaxy.rotation.x = 0.2; 
+                world.add(galaxy);
+
+
+                // --- WIREFRAME OBJECTS ---
+                const createWireframeObject = (geometry) => {
+                    const group = new window.THREE.Group();
+                    const coreMat = new window.THREE.MeshBasicMaterial({ color: 0x050505 });
+                    const core = new window.THREE.Mesh(geometry, coreMat);
+                    core.scale.set(0.98, 0.98, 0.98); 
+                    group.add(core);
+                    const edges = new window.THREE.EdgesGeometry(geometry);
+                    const lineMat = new window.THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 1, transparent: true, opacity: 0.8 });
+                    const lines = new window.THREE.LineSegments(edges, lineMat);
+                    group.add(lines);
+                    return group;
+                };
+
+                const heroObj = createWireframeObject(new window.THREE.TorusKnotGeometry(2, 0.5, 128, 16));
+                heroObj.position.set(0, 0, -10);
+                world.add(heroObj);
+
+                const projObj = createWireframeObject(new window.THREE.IcosahedronGeometry(3, 1));
+                projObj.position.set(-6, 2, -25);
+                world.add(projObj);
+
+                const skillObj = createWireframeObject(new window.THREE.OctahedronGeometry(3, 0));
+                skillObj.position.set(6, -2, -40);
+                world.add(skillObj);
+
+                const contactObj = createWireframeObject(new window.THREE.IcosahedronGeometry(2, 2));
+                contactObj.position.set(0, 0, -55);
+                world.add(contactObj);
+
+                // --- ANIMATION ---
+                let currentScroll = 0;
+                let targetScroll = 0;
+
+                const onWheel = (e) => {
+                    targetScroll += e.deltaY * 0.03;
+                    targetScroll = Math.max(0, Math.min(targetScroll, 100));
+                    window.currentScrollVelocity = Math.min(Math.abs(e.deltaY), 50); 
+                    clearTimeout(window.scrollTimeout);
+                    window.scrollTimeout = setTimeout(() => {
+                        window.currentScrollVelocity = 0;
+                    }, 100);
+                };
+                window.addEventListener('wheel', onWheel);
+
+                const animate = (time) => {
+                    requestAnimationFrame(animate);
+                    currentScroll += (targetScroll - currentScroll) * 0.04;
+                    setScrollProgress(currentScroll);
+
+                    const zPos = -(currentScroll / 100) * 50; 
+                    camera.position.z = zPos;
+                    camera.position.y = Math.sin(time * 0.0005) * 0.5; 
+                    camera.lookAt(0, 0, zPos - 20);
+
+                    const t = time * 0.0005;
+                    
+                    // Rotate Objects
+                    heroObj.rotation.x = t; heroObj.rotation.y = t * 1.5;
+                    projObj.rotation.x = -t; projObj.rotation.z = t;
+                    skillObj.rotation.y = t * 0.8;
+                    contactObj.rotation.x = t * 1.2;
+
+                    // Rotate Galaxy (Slow spin)
+                    galaxy.rotation.y = t * 0.1;
+                    // Move Galaxy with camera slightly to create parallax
+                    galaxy.position.z = -20 + zPos * 0.8; 
+
+                    if (currentScroll < 20) setSection(0);
+                    else if (currentScroll < 50) setSection(1);
+                    else if (currentScroll < 80) setSection(2);
+                    else setSection(3);
+
+                    renderer.render(scene, camera);
+                };
+                animate(0);
+
+                const handleResize = () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                };
+                window.addEventListener('resize', handleResize);
+
+                setTimeout(() => {
+                    const l = document.getElementById('loader');
+                    if(l) l.style.opacity = '0';
+                    setTimeout(()=> l?.remove(), 1000);
+                }, 1000);
+
+                return () => {
+                    window.removeEventListener('wheel', onWheel);
+                    window.removeEventListener('resize', handleResize);
+                    container.innerHTML = '';
+                }
+            }, []);
+
+            return <div id="three-canvas"></div>;
+        };
+
+        const App = () => {
+            const [mounted, setMounted] = useState(false);
+            const [activeSection, setActiveSection] = useState(0);
+            const [scrollProgress, setScrollProgress] = useState(0);
+            const [lang, setLang] = useState('es');
+            const t = content[lang];
+
+            useEffect(() => {
+                const onReady = () => setMounted(true);
+                if(window.THREE) setMounted(true);
+                else window.addEventListener('three-ready', onReady);
+                return () => window.removeEventListener('three-ready', onReady);
+            }, []);
+
+            if(!mounted) return null;
+
+            return (
+                <>
+                    <StarfieldBackground />
+                    <ThreeScene setSection={setActiveSection} setScrollProgress={setScrollProgress} />
+
+                    <nav className="fixed top-0 w-full p-6 md:p-8 flex justify-between items-center z-50">
+                        <div className="font-bold tracking-widest text-sm font-['Manrope'] text-white">R.PISTÓN</div>
+                        <div className="flex gap-4">
+                            <button onClick={() => setLang(lang === 'es' ? 'en' : 'es')} className="minimal-btn interactive">
+                                <i className="gg-globe-alt"></i> {lang === 'es' ? 'EN' : 'ES'}
+                            </button>
+                        </div>
+                    </nav>
+
+                    <div className="progress-line">
+                        <div className="progress-indicator" style={{ top: `${scrollProgress}%` }}></div>
+                    </div>
+
+                    <AnimatePresence>
+                        {activeSection === 0 && (
+                            <motion.div 
+                                className="overlay-layer items-center text-center"
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, filter: "blur(10px)", scale: 1.1 }}
+                                transition={{ duration: 0.8 }}
+                            >
+                                <h1 className="hero-title serif-font">{t.hero.line1}</h1>
+                                <h1 className="hero-title serif-font italic transform -translate-y-2 md:-translate-y-4 text-gray-300">{t.hero.line2}</h1>
+                                <div className="mt-8 p-6 glass-ui max-w-lg">
+                                    <p className="text-sm md:text-lg font-medium leading-relaxed text-gray-200">
+                                        {t.intro}
+                                    </p>
+                                </div>
+                                <div className="mt-8 flex gap-2">
+                                    <span className="tag">Full Stack</span>
+                                    <span className="tag">Problem Solver</span>
+                                    <span className="tag">Cloud Native</span>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    <AnimatePresence>
+                        {activeSection === 1 && (
+                            <motion.div 
+                                className="overlay-layer items-end pr-[5%] md:pr-[10%]"
+                                initial={{ opacity: 0, x: 50 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -50 }}
+                                transition={{ duration: 0.8 }}
+                            >
+                                <div className="w-full max-w-2xl">
+                                    <div className="flex items-center gap-4 mb-8">
+                                        <h2 className="text-4xl serif-font text-white">{t.sections[1]}</h2>
+                                        <div className="h-[1px] bg-white/20 flex-grow"></div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {t.projects.map((p) => (
+                                            <div key={p.id} className="glass-ui interactive group cursor-default">
+                                                <div className="flex justify-between items-start mb-4">
+                                                    <div className="text-white">
+                                                        <i className={`${p.icon} gg-icon`}></i>
+                                                    </div>
+                                                    <i className="gg-arrow-top-right text-gray-500 group-hover:text-white"></i>
+                                                </div>
+                                                <h3 className="font-bold text-xl mb-1 text-white">{p.title}</h3>
+                                                <p className="text-xs font-mono text-gray-400 mb-3">{p.type}</p>
+                                                <p className="text-sm text-gray-300 mb-4 leading-snug">{p.desc}</p>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {p.stack.map(s => <span key={s} className="text-[10px] bg-white/10 px-2 py-1 text-gray-300 rounded-sm">{s}</span>)}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    <AnimatePresence>
+                        {activeSection === 2 && (
+                            <motion.div 
+                                className="overlay-layer items-start pl-[5%] md:pl-[10%]"
+                                initial={{ opacity: 0, scale: 0.95 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, filter: "blur(10px)" }}
+                                transition={{ duration: 0.8 }}
+                            >
+                                <div className="glass-ui min-w-[320px] max-w-xl">
+                                    <div className="mb-6 text-white">
+                                        <i className="gg-code-slash gg-icon-lg"></i>
+                                    </div>
+                                    <h2 className="serif-font text-3xl md:text-5xl mb-8 text-white">{t.skills.t1}</h2>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                                        {t.skills.list.map((s, i) => (
+                                            <motion.div 
+                                                key={i}
+                                                initial={{ opacity: 0, x: -20 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ delay: i * 0.05 }}
+                                                className="skill-item"
+                                            >
+                                                <i className={`${s.icon} text-gray-500`}></i>
+                                                <span className="text-sm">{s.name}</span>
+                                            </motion.div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    <AnimatePresence>
+                        {activeSection === 3 && (
+                            <motion.div 
+                                className="overlay-layer items-center justify-center"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                            >
+                                <div className="glass-ui p-12 text-center interactive">
+                                    <h2 className="serif-font text-4xl mb-4 text-white">Let's Connect</h2>
+                                    <p className="text-gray-400 mb-8 max-w-md mx-auto">
+                                        ¿Listo para construir el próximo gran sistema?
+                                    </p>
+                                    <div className="flex flex-col md:flex-row gap-4 justify-center">
+                                        <a href="https://linkedin.com/in/rodrigopiston" target="_blank" className="minimal-btn">
+                                            <i className="gg-profile"></i> LinkedIn
+                                        </a>
+                                        <a href="https://github.com/rodrigopiston" target="_blank" className="minimal-btn">
+                                            <i className="gg-git-fork"></i> GitHub
+                                        </a>
+                                        <a href="mailto:rodrigopiston@gmail.com" className="minimal-btn">
+                                            <i className="gg-mail"></i> Email
+                                        </a>
+                                    </div>
+                                </div>
+                                <footer className="absolute bottom-6 text-[10px] text-gray-600 tracking-widest uppercase">
+                                    Rodrigo Pistón &copy; 2025
+                                </footer>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
