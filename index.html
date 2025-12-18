@@ -3,22 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rodrigo Pistón | Software Engineer</title>
-    
+    <title>Rodrigo Pistón</title>
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@300;400;600&display=swap" rel="stylesheet">
-    
-    <!-- Icons -->
-    <link href='https://unpkg.com/css.gg@2.0.0/icons/css/all.css' rel='stylesheet'>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Dependencies -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    
+
     <!-- THREE.JS -->
     <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
     <script type="importmap">
@@ -32,150 +30,424 @@
     <script src="https://unpkg.com/framer-motion@10.12.16/dist/framer-motion.js"></script>
 
     <style>
+        * { box-sizing: border-box; }
+
         body {
-            background-color: #050505;
-            color: #ffffff;
-            font-family: 'Manrope', sans-serif;
+            background-color: #030303;
+            color: #e5e5e5;
+            font-family: 'Inter', sans-serif;
             margin: 0;
             overflow: hidden;
             height: 100vh;
             width: 100vw;
         }
 
-        .serif-font { font-family: 'Italiana', serif; }
-        .sans-font { font-family: 'Manrope', sans-serif; }
+        .serif { font-family: 'Instrument Serif', serif; }
 
         /* Layers */
         #starfield-canvas {
-            position: fixed;
-            top: 0; left: 0;
+            position: fixed; top: 0; left: 0;
             width: 100%; height: 100%;
             z-index: 0;
         }
-
         #three-canvas {
-            position: fixed;
-            top: 0; left: 0;
+            position: fixed; top: 0; left: 0;
             width: 100%; height: 100%;
             z-index: 1;
             pointer-events: none;
         }
 
         .overlay-layer {
-            position: fixed;
-            top: 0; left: 0;
+            position: fixed; top: 0; left: 0;
             width: 100%; height: 100%;
             z-index: 10;
             pointer-events: none;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding: 0 10%;
+            align-items: center;
+            padding: 0 5%;
+            perspective: 1200px;
+            transform-style: preserve-3d;
         }
 
         .interactive { pointer-events: auto; }
 
-        /* Liquid Glass UI - White/Monochrome Style */
-        .glass-ui {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 2.5rem;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
-            border-radius: 2px;
+        /* Content card - heavy blur feathered edges */
+        .content-card {
+            position: relative;
+            padding: 2.5rem 3rem;
+            overflow: visible;
+        }
+
+        /* Main blur layer - strong center, fading edges */
+        .content-card::before {
+            content: '';
+            position: absolute;
+            inset: -30px;
+            background: radial-gradient(
+                ellipse 70% 70% at center,
+                rgba(8, 8, 12, 0.95) 0%,
+                rgba(8, 8, 12, 0.92) 30%,
+                rgba(8, 8, 12, 0.8) 50%,
+                rgba(8, 8, 12, 0.5) 70%,
+                rgba(8, 8, 12, 0.2) 85%,
+                transparent 100%
+            );
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            pointer-events: none;
+            z-index: -2;
+        }
+
+        /* Extra blur feather layer for smoother edges */
+        .content-card::after {
+            content: '';
+            position: absolute;
+            inset: -60px;
+            background: radial-gradient(
+                ellipse 60% 60% at center,
+                transparent 40%,
+                rgba(3, 3, 3, 0.3) 60%,
+                rgba(3, 3, 3, 0.1) 80%,
+                transparent 100%
+            );
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            pointer-events: none;
+            z-index: -3;
+            mask-image: radial-gradient(ellipse at center, transparent 30%, black 60%, black 80%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse at center, transparent 30%, black 60%, black 80%, transparent 100%);
+        }
+
+        /* Inner content background for better text contrast */
+        .content-card .card-inner-bg {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                ellipse 80% 80% at center,
+                rgba(12, 12, 18, 0.98) 0%,
+                rgba(10, 10, 15, 0.95) 60%,
+                transparent 100%
+            );
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Subtle animated glow on hover - no visible rectangle */
+        .content-card .glow-effect {
+            position: absolute;
+            inset: 10%;
+            background: radial-gradient(
+                ellipse at center,
+                rgba(255, 255, 255, 0.03) 0%,
+                transparent 70%
+            );
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .content-card:hover .glow-effect {
+            opacity: 1;
+        }
+
+        /* Animated scan line - contained within card */
+        .content-card .scan-line {
+            position: absolute;
+            top: 0;
+            left: 20%;
+            right: 20%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            animation: scan 6s ease-in-out infinite;
+            opacity: 0;
+            z-index: 3;
+            mask-image: linear-gradient(90deg, transparent, black 20%, black 80%, transparent);
+            -webkit-mask-image: linear-gradient(90deg, transparent, black 20%, black 80%, transparent);
+        }
+
+        @keyframes scan {
+            0%, 100% { top: 10%; opacity: 0; }
+            5% { opacity: 0.6; }
+            95% { opacity: 0.6; }
+            100% { top: 90%; opacity: 0; }
+        }
+
+        /* Subtle grid overlay - heavily masked */
+        .content-card .grid-overlay {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+            background-size: 30px 30px;
+            mask-image: radial-gradient(ellipse 50% 50% at center, black 20%, transparent 60%);
+            -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, black 20%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        /* Geometric icons */
+        .geo-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            position: relative;
+        }
+
+        .geo-icon svg {
+            width: 100%;
+            height: 100%;
+            stroke: currentColor;
+            stroke-width: 1;
+            fill: none;
+        }
+
+        /* Area card styling */
+        .area-card {
+            position: relative;
+            padding: 1rem 1.25rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
             transition: all 0.3s ease;
         }
 
-        .glass-ui:hover {
-            background: rgba(255, 255, 255, 0.07);
-            border-color: rgba(255, 255, 255, 0.3);
+        .area-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.12);
             transform: translateY(-2px);
         }
 
-        .minimal-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #fff;
-            padding: 10px 24px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
+        .area-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.05));
+        }
+
+        /* Project card */
+        .project-card {
+            position: relative;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
             transition: all 0.3s ease;
-            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .project-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .project-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 40px;
+            height: 40px;
+            border-left: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Type badge */
+        .type-badge {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-        }
-        .minimal-btn:hover { 
-            background: #fff; 
-            color: #000; 
-            border-color: #fff;
-        }
-
-        .progress-line {
-            position: fixed;
-            right: 40px; top: 50%;
-            transform: translateY(-50%);
-            width: 1px; height: 200px;
-            background: rgba(255, 255, 255, 0.1);
-            z-index: 20;
-        }
-        .progress-indicator {
-            position: absolute; top: 0; left: -1px;
-            width: 3px; height: 40px;
-            background: #fff;
-            box-shadow: 0 0 10px rgba(255,255,255,0.5);
-            transition: top 0.5s ease-out;
-        }
-
-        .hero-title {
-            font-size: clamp(3rem, 9vw, 8rem);
-            line-height: 0.85;
-            color: #fff;
-            mix-blend-mode: normal;
-        }
-
-        .tag {
-            font-size: 0.7rem;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.65rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            border: 1px solid rgba(255,255,255,0.2);
-            background: transparent;
-            padding: 6px 12px;
-            margin-right: 6px; margin-bottom: 6px;
-            display: inline-block;
-            color: #ddd;
+            letter-spacing: 0.1em;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Book item with hover effect */
+        .book-item {
+            position: relative;
+            display: block;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .book-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateX(4px);
+        }
+
+        .book-item .arrow {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%) translateX(-5px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .book-item:hover .arrow {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        /* Section title with geometric decoration */
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 24px;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.4), transparent);
+        }
+
+        .section-title h2 {
+            font-size: 0.7rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
             font-weight: 400;
         }
 
-        .gg-icon { transform: scale(1.1); margin-right: 8px; }
-        .gg-icon-lg { transform: scale(1.5); margin-bottom: 1rem; color: #fff; display: inline-block; }
-        
-        .skill-item {
-            display: flex;
+        /* Social link with icon */
+        .social-link {
+            display: inline-flex;
             align-items: center;
-            gap: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            color: #ccc;
-            transition: color 0.3s;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            color: rgba(255,255,255,0.5);
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+            font-size: 0.8rem;
         }
-        .skill-item:hover { color: #fff; }
+
+        .social-link:hover {
+            color: #fff;
+            border-color: rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .social-link svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        /* Hero background for readability */
+        .hero-backdrop {
+            position: relative;
+        }
+
+        .hero-backdrop::after {
+            content: '';
+            position: absolute;
+            inset: -2rem;
+            background: radial-gradient(
+                ellipse at center,
+                rgba(0, 0, 0, 0.6) 0%,
+                transparent 70%
+            );
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Typography */
+        .hero-title {
+            font-size: clamp(4rem, 15vw, 12rem);
+            line-height: 0.85;
+            color: #ffffff;
+            letter-spacing: -0.04em;
+            font-weight: 400;
+        }
+
+        .hero-overlay {
+            position: relative;
+        }
+
+        .hero-overlay .name-first {
+            display: block;
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.8);
+        }
+
+        .hero-overlay .name-last {
+            display: block;
+            margin-top: -0.35em;
+            color: #fff;
+            mix-blend-mode: difference;
+        }
+
+        .text-muted { color: #a3a3a3; }
+
+        /* High contrast text classes for cards */
+        .card-title {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .card-text {
+            color: #d4d4d4;
+            text-shadow: 0 1px 1px rgba(0,0,0,0.3);
+        }
+
+        .card-text-secondary {
+            color: #a3a3a3;
+        }
+
+        .card-text-muted {
+            color: #737373;
+        }
+        .text-dim { color: #404040; }
 
         #loader {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #050505; z-index: 999;
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #030303;
+            z-index: 999;
             display: flex; justify-content: center; align-items: center;
-            transition: opacity 1s ease;
+            transition: opacity 0.8s ease;
         }
         .loader-line {
             width: 0%; height: 1px; background: #fff;
-            animation: load 1.5s ease-in-out forwards;
+            animation: load 1.2s ease-out forwards;
         }
-        @keyframes load { to { width: 200px; } }
+        @keyframes load { to { width: 150px; } }
+
+        /* List item */
+        .list-item {
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .list-item:last-child { border-bottom: none; }
+
+        /* Link */
+        .link {
+            color: rgba(255,255,255,0.5);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .link:hover { color: #fff; }
     </style>
 </head>
 <body>
@@ -185,119 +457,234 @@
     <script type="module">
         import * as THREE from 'three';
         window.THREE = THREE;
-        const event = new Event('three-ready');
-        window.dispatchEvent(event);
+        window.dispatchEvent(new Event('three-ready'));
     </script>
 
     <script type="text/babel">
-        const { useState, useEffect, useRef, useMemo } = React;
-        const { motion, AnimatePresence } = window.Motion;
+        const { useState, useEffect, useRef } = React;
+        const { motion } = window.Motion;
 
-        // --- CONTENT DATA ---
         const content = {
             es: {
-                role: "Software Engineer",
+                location: "Uruguay",
                 hero: { line1: "RODRIGO", line2: "PISTÓN" },
-                intro: "Ingeniero de Software agnóstico a la tecnología. Mi valor no reside en una sola herramienta, sino en la capacidad de adaptar arquitecturas robustas y resolver problemas complejos en cualquier entorno, desde sistemas legacy hasta nubes modernas.",
-                sections: ["Inicio", "Proyectos", "Habilidades", "Contacto"],
-                projects: [
-                    { id: 1, title: "IoT Control", type: "Mobile App", desc: "Gestión de dispositivos industriales en tiempo real con latencia <50ms.", stack: ["Flutter", "Azure IoT", ".NET"], icon: "gg-smartphone-chip" },
-                    { id: 2, title: "Pharma Gateway", type: "System Architecture", desc: "Gateway OPC-UA de alta concurrencia para laboratorios.", stack: [".NET 8", "C#", "Docker"], icon: "gg-server" },
-                    { id: 3, title: "Agro B2B", type: "Platform", desc: "Marketplace agrícola con roles dinámicos y pagos seguros.", stack: ["Supabase", "Flutter", "Cloud"], icon: "gg-shopping-bag" },
-                    { id: 4, title: "Core Banking", type: "API", desc: "Módulo de transferencias interbancarias de alto volumen.", stack: ["SQL Server", ".NET Core"], icon: "gg-data" }
-                ],
-                skills: { 
-                    t1: "Capacidades Técnicas", 
-                    list: [
-                        { name: "Arquitectura .NET & C#", icon: "gg-code-slash" },
-                        { name: "Cloud Infrastructure (Azure)", icon: "gg-cloud" },
-                        { name: "DevOps & CI/CD", icon: "gg-git-pull" },
-                        { name: "System Design & Microservices", icon: "gg-components" },
-                        { name: "Frontend Moderno (Angular/Flutter)", icon: "gg-browser" },
-                        { name: "Database Optimization", icon: "gg-database" }
+                sections: ["Inicio", "Sobre mí", "Proyectos", "Ideas & Libros", "Contacto"],
+                about: {
+                    intro: "Senior Software Engineer con +7 años de experiencia en arquitectura limpia, plataformas SaaS y modernización de sistemas complejos.",
+                    description: "Diseño y desarrollo soluciones empresariales en .NET 8/9, Angular, React/Next.js y PostgreSQL. Experiencia integrando sistemas legacy con arquitecturas modernas basadas en Clean Architecture, CQRS y DDD.",
+                    areas: [
+                        { title: "Backend", desc: ".NET Core, Clean Architecture, CQRS, MediatR, EF Core" },
+                        { title: "Frontend", desc: "Angular 18, React 19, Next.js 15, Tailwind" },
+                        { title: "DevOps", desc: "GitHub Actions, Docker, CI/CD, Windows Server" },
+                        { title: "Data", desc: "SQL Server, PostgreSQL, PostGIS" }
                     ]
+                },
+                projects: {
+                    title: "Proyectos",
+                    items: [
+                        {
+                            name: "Wizmo Ecosystem",
+                            type: "Enterprise",
+                            desc: "Modernización de aplicaciones empresariales para Driven Brands. Migración de infraestructura, CI/CD y integración de SQL Server legacy con .NET 8."
+                        },
+                        {
+                            name: "Senda",
+                            type: "Healthcare SaaS",
+                            desc: "Sistema de gestión de historia clínica bariátrica. .NET 8 + Clean Architecture, Angular 17, multitenancy y workflows clínicos."
+                        },
+                        {
+                            name: "AgroVerifier",
+                            type: "AgTech SaaS",
+                            desc: "Plataforma multi-tenant para monitoreo agrícola y análisis NDVI. .NET 9, Next.js 15, PostGIS para análisis geoespacial."
+                        },
+                        {
+                            name: "Cardamomo",
+                            type: "Game Backend",
+                            desc: "Backend en Rust para juegos de cartas multijugador. Arquitectura orientada a performance y concurrencia."
+                        }
+                    ]
+                },
+                writing: {
+                    title: "Ideas",
+                    subtitle: "Cosas que pienso sobre software",
+                    items: [
+                        { title: "Clean Architecture en proyectos reales", date: "2024" },
+                        { title: "Modernizando sistemas legacy sin romper nada", date: "2024" },
+                        { title: "Por qué estoy aprendiendo Rust", date: "2024" }
+                    ]
+                },
+                books: {
+                    title: "Libros",
+                    reading: {
+                        label: "Leyendo",
+                        items: [
+                            { title: "Designing Data-Intensive Applications", author: "Martin Kleppmann", url: "https://www.amazon.com/dp/1449373321" },
+                            { title: "The Pragmatic Programmer", author: "David Thomas", url: "https://www.amazon.com/dp/0135957052" }
+                        ]
+                    },
+                    completed: {
+                        label: "Completados",
+                        items: [
+                            { title: "Clean Code", author: "Robert C. Martin", url: "https://www.amazon.com/dp/0132350882" },
+                            { title: "Domain-Driven Design", author: "Eric Evans", url: "https://www.amazon.com/dp/0321125215" },
+                            { title: "Building Microservices", author: "Sam Newman", url: "https://www.amazon.com/dp/1492034029" },
+                            { title: "Release It!", author: "Michael Nygard", url: "https://www.amazon.com/dp/1680502395" }
+                        ]
+                    }
+                },
+                contact: {
+                    title: "Contacto",
+                    text: "¿Proyecto interesante o consultoría técnica?"
                 }
             },
             en: {
-                role: "Software Engineer",
+                location: "Uruguay",
                 hero: { line1: "RODRIGO", line2: "PISTÓN" },
-                intro: "Technology-agnostic Software Engineer. My value lies not in a single tool, but in the ability to adapt robust architectures and solve complex problems in any environment, from legacy systems to modern clouds.",
-                sections: ["Home", "Projects", "Skills", "Contact"],
-                projects: [
-                    { id: 1, title: "IoT Control", type: "Mobile App", desc: "Real-time industrial device management with <50ms latency.", stack: ["Flutter", "Azure IoT", ".NET"], icon: "gg-smartphone-chip" },
-                    { id: 2, title: "Pharma Gateway", type: "System Architecture", desc: "High-concurrency OPC-UA gateway for laboratories.", stack: [".NET 8", "C#", "Docker"], icon: "gg-server" },
-                    { id: 3, title: "Agro B2B", type: "Platform", desc: "Agricultural marketplace with dynamic roles and secure payments.", stack: ["Supabase", "Flutter", "Cloud"], icon: "gg-shopping-bag" },
-                    { id: 4, title: "Core Banking", type: "API", desc: "High-volume interbank transfer module.", stack: ["SQL Server", ".NET Core"], icon: "gg-data" }
-                ],
-                skills: { 
-                    t1: "Technical Capabilities", 
-                    list: [
-                        { name: ".NET & C# Architecture", icon: "gg-code-slash" },
-                        { name: "Cloud Infrastructure (Azure)", icon: "gg-cloud" },
-                        { name: "DevOps & CI/CD", icon: "gg-git-pull" },
-                        { name: "System Design & Microservices", icon: "gg-components" },
-                        { name: "Modern Frontend (Angular/Flutter)", icon: "gg-browser" },
-                        { name: "Database Optimization", icon: "gg-database" }
+                sections: ["Home", "About", "Projects", "Ideas & Books", "Contact"],
+                about: {
+                    intro: "Senior Software Engineer with 7+ years of experience in clean architecture, SaaS platforms and complex system modernization.",
+                    description: "I design and build enterprise solutions using .NET 8/9, Angular, React/Next.js and PostgreSQL. Deep experience integrating legacy systems with modern architectures based on Clean Architecture, CQRS and DDD.",
+                    areas: [
+                        { title: "Backend", desc: ".NET Core, Clean Architecture, CQRS, MediatR, EF Core" },
+                        { title: "Frontend", desc: "Angular 18, React 19, Next.js 15, Tailwind" },
+                        { title: "DevOps", desc: "GitHub Actions, Docker, CI/CD, Windows Server" },
+                        { title: "Data", desc: "SQL Server, PostgreSQL, PostGIS" }
                     ]
+                },
+                projects: {
+                    title: "Projects",
+                    items: [
+                        {
+                            name: "Wizmo Ecosystem",
+                            type: "Enterprise",
+                            desc: "Enterprise app modernization for Driven Brands. Infrastructure migration, CI/CD and SQL Server legacy integration with .NET 8."
+                        },
+                        {
+                            name: "Senda",
+                            type: "Healthcare SaaS",
+                            desc: "Bariatric clinical history management system. .NET 8 + Clean Architecture, Angular 17, multitenancy and clinical workflows."
+                        },
+                        {
+                            name: "AgroVerifier",
+                            type: "AgTech SaaS",
+                            desc: "Multi-tenant platform for agricultural monitoring and NDVI analysis. .NET 9, Next.js 15, PostGIS for geospatial analysis."
+                        },
+                        {
+                            name: "Cardamomo",
+                            type: "Game Backend",
+                            desc: "Rust backend for multiplayer card games. Performance and concurrency-oriented architecture."
+                        }
+                    ]
+                },
+                writing: {
+                    title: "Ideas",
+                    subtitle: "Thoughts on software",
+                    items: [
+                        { title: "Clean Architecture in real projects", date: "2024" },
+                        { title: "Modernizing legacy systems without breaking things", date: "2024" },
+                        { title: "Why I'm learning Rust", date: "2024" }
+                    ]
+                },
+                books: {
+                    title: "Books",
+                    reading: {
+                        label: "Reading",
+                        items: [
+                            { title: "Designing Data-Intensive Applications", author: "Martin Kleppmann", url: "https://www.amazon.com/dp/1449373321" },
+                            { title: "The Pragmatic Programmer", author: "David Thomas", url: "https://www.amazon.com/dp/0135957052" }
+                        ]
+                    },
+                    completed: {
+                        label: "Completed",
+                        items: [
+                            { title: "Clean Code", author: "Robert C. Martin", url: "https://www.amazon.com/dp/0132350882" },
+                            { title: "Domain-Driven Design", author: "Eric Evans", url: "https://www.amazon.com/dp/0321125215" },
+                            { title: "Building Microservices", author: "Sam Newman", url: "https://www.amazon.com/dp/1492034029" },
+                            { title: "Release It!", author: "Michael Nygard", url: "https://www.amazon.com/dp/1680502395" }
+                        ]
+                    }
+                },
+                contact: {
+                    title: "Contact",
+                    text: "Interesting project or technical consulting?"
                 }
             }
         };
 
-        // --- 1. STARFIELD 2D (Subtle Background) ---
+        // --- STARFIELD ---
         const StarfieldBackground = () => {
             const canvasRef = useRef(null);
-
             useEffect(() => {
                 const canvas = canvasRef.current;
-                const context = canvas.getContext('2d');
-                
+                const ctx = canvas.getContext('2d');
                 let width = window.innerWidth;
                 let height = window.innerHeight;
                 canvas.width = width;
                 canvas.height = height;
 
-                const STAR_COUNT = 150;
+                const STAR_COUNT = 250;
                 let stars = [];
-                let baseZ = 0.1; 
-
                 for(let i = 0; i < STAR_COUNT; i++) {
                     stars.push({
                         x: Math.random() * width - width/2,
                         y: Math.random() * height - height/2,
-                        z: Math.random() * 2000 
+                        z: Math.random() * 2000
                     });
                 }
 
-                function updateAndDraw() {
-                    context.clearRect(0,0,width,height); // Clear to let Galaxy show through
-                    
-                    let speed = baseZ + (window.currentScrollVelocity || 0) * 0.05;
-                    context.fillStyle = '#fff';
+                function draw() {
+                    ctx.fillStyle = 'rgba(3, 3, 3, 0.2)';
+                    ctx.fillRect(0, 0, width, height);
+
+                    // Get scroll direction and velocity from global
+                    const scrollDir = window.scrollDirection || 0; // -1 = up, 1 = down, 0 = idle
+                    const scrollVel = window.scrollVelocity || 0;
+
+                    // Base idle speed (very slow drift forward)
+                    let speed = 0.2;
+
+                    // When scrolling down (going forward), stars come toward us (z decreases faster)
+                    // When scrolling up (going backward), stars go away from us (z increases)
+                    if (scrollDir > 0) {
+                        speed = 0.5 + scrollVel * 0.15; // Forward - stars rush toward us
+                    } else if (scrollDir < 0) {
+                        speed = -0.3 - scrollVel * 0.1; // Backward - stars move away
+                    }
 
                     const cx = width / 2;
                     const cy = height / 2;
 
                     stars.forEach(star => {
                         star.z -= speed;
+
+                        // Reset star when it passes us or goes too far back
                         if (star.z <= 0) {
                             star.z = 2000;
                             star.x = Math.random() * width - cx;
                             star.y = Math.random() * height - cy;
+                        } else if (star.z > 2000) {
+                            star.z = 10;
+                            star.x = Math.random() * width - cx;
+                            star.y = Math.random() * height - cy;
                         }
+
                         const k = 128.0 / star.z;
                         const px = star.x * k + cx;
                         const py = star.y * k + cy;
 
                         if (px >= 0 && px <= width && py >= 0 && py <= height) {
-                            const size = (1 - star.z / 2000) * 1.5;
-                            context.beginPath();
-                            context.arc(px, py, size, 0, Math.PI * 2);
-                            context.fill();
+                            const size = (1 - star.z / 2000) * 1.2; // Much smaller stars
+                            const alpha = (1 - star.z / 2000) * 0.85;
+
+                            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                            ctx.beginPath();
+                            ctx.arc(px, py, Math.max(size, 0.3), 0, Math.PI * 2);
+                            ctx.fill();
                         }
                     });
-                    requestAnimationFrame(updateAndDraw);
+                    requestAnimationFrame(draw);
                 }
-                updateAndDraw();
+                draw();
 
                 const handleResize = () => {
                     width = window.innerWidth;
@@ -308,176 +695,535 @@
                 window.addEventListener('resize', handleResize);
                 return () => window.removeEventListener('resize', handleResize);
             }, []);
-
-            return <canvas ref={canvasRef} id="starfield-canvas" style={{ width: '100%', height: '100%' }} />;
+            return <canvas ref={canvasRef} id="starfield-canvas" />;
         };
 
-        // --- 2. THREE SCENE (Wireframe + GALAXY FLOOR) ---
+        // --- THREE.JS SCENE ---
         const ThreeScene = ({ setSection, setScrollProgress }) => {
             useEffect(() => {
                 if (!window.THREE) return;
-
                 const container = document.getElementById('three-canvas');
                 const scene = new window.THREE.Scene();
-                // Fog to fade galaxy into darkness
-                scene.fog = new window.THREE.FogExp2(0x050505, 0.02);
+                scene.fog = new window.THREE.FogExp2(0x030303, 0.025);
 
-                const camera = new window.THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+                const camera = new window.THREE.PerspectiveCamera(
+                    55, window.innerWidth / window.innerHeight, 0.1, 100
+                );
                 const renderer = new window.THREE.WebGLRenderer({ alpha: true, antialias: true });
                 renderer.setSize(window.innerWidth, window.innerHeight);
-                renderer.setPixelRatio(window.devicePixelRatio);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 container.appendChild(renderer.domElement);
 
-                // --- GALAXY GENERATOR (Monochrome) ---
-                const generateGalaxy = () => {
-                    const parameters = {
-                        count: 20000,
-                        size: 0.08,
-                        radius: 40,
-                        branches: 3,
-                        spin: 1,
-                        randomness: 0.2,
-                        randomnessPower: 3,
-                        insideColor: '#ffffff',
-                        outsideColor: '#333333' // Grey fade
-                    };
-
+                // --- GALAXY (clean, monochrome, dense center) ---
+                const createGalaxy = () => {
+                    const count = 25000;
                     const geometry = new window.THREE.BufferGeometry();
-                    const positions = new Float32Array(parameters.count * 3);
-                    const colors = new Float32Array(parameters.count * 3);
+                    const positions = new Float32Array(count * 3);
+                    const colors = new Float32Array(count * 3);
 
-                    const colorInside = new window.THREE.Color(parameters.insideColor);
-                    const colorOutside = new window.THREE.Color(parameters.outsideColor);
+                    const branches = 3;
+                    const spin = 1.5;
+                    const radius = 35;
 
-                    for(let i = 0; i < parameters.count; i++) {
+                    for(let i = 0; i < count; i++) {
                         const i3 = i * 3;
 
-                        // Position
-                        const radius = Math.random() * parameters.radius;
-                        const spinAngle = radius * parameters.spin;
-                        const branchAngle = (i % parameters.branches) / parameters.branches * Math.PI * 2;
+                        // More exponential distribution = denser center
+                        const r = Math.pow(Math.random(), 1.5) * radius;
+                        const branchAngle = (i % branches) / branches * Math.PI * 2;
+                        const spinAngle = r * spin;
 
-                        const randomX = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
-                        const randomY = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
-                        const randomZ = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+                        const randomness = Math.pow(Math.random(), 3) * r * 0.35;
+                        const randomAngle = Math.random() * Math.PI * 2;
 
-                        positions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
-                        positions[i3 + 1] = randomY * 2; // Flat galaxy
-                        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+                        positions[i3] = Math.cos(branchAngle + spinAngle) * r + Math.cos(randomAngle) * randomness;
+                        positions[i3 + 1] = (Math.random() - 0.5) * randomness * 0.15;
+                        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * r + Math.sin(randomAngle) * randomness;
 
-                        // Color (Mix based on radius)
-                        const mixedColor = colorInside.clone();
-                        mixedColor.lerp(colorOutside, radius / parameters.radius);
-
-                        colors[i3] = mixedColor.r;
-                        colors[i3 + 1] = mixedColor.g;
-                        colors[i3 + 2] = mixedColor.b;
+                        // Monochrome - brighter in center
+                        const intensity = 1 - (r / radius) * 0.5;
+                        colors[i3] = intensity;
+                        colors[i3 + 1] = intensity;
+                        colors[i3 + 2] = intensity;
                     }
 
                     geometry.setAttribute('position', new window.THREE.BufferAttribute(positions, 3));
                     geometry.setAttribute('color', new window.THREE.BufferAttribute(colors, 3));
 
                     const material = new window.THREE.PointsMaterial({
-                        size: parameters.size,
+                        size: 0.05,
                         sizeAttenuation: true,
                         depthWrite: false,
                         blending: window.THREE.AdditiveBlending,
-                        vertexColors: true
+                        vertexColors: true,
+                        transparent: true,
+                        opacity: 0.75
                     });
 
-                    const galaxy = new window.THREE.Points(geometry, material);
-                    return galaxy;
+                    return new window.THREE.Points(geometry, material);
                 };
 
                 const world = new window.THREE.Group();
                 scene.add(world);
 
-                // ADD GALAXY (Replacing Grid)
-                const galaxy = generateGalaxy();
-                galaxy.position.y = -10; 
+                const galaxy = createGalaxy();
+                galaxy.position.y = -10;
                 galaxy.position.z = -20;
-                // Tilt it slightly to see the spiral
-                galaxy.rotation.x = 0.2; 
+                galaxy.rotation.x = 0.3;
                 world.add(galaxy);
 
+                // --- COMPLEX IMPOSSIBLE GEOMETRIES ---
 
-                // --- WIREFRAME OBJECTS ---
-                const createWireframeObject = (geometry) => {
+                // Create wireframe from geometry
+                const createWireframe = (geometry, position, noCore = false) => {
                     const group = new window.THREE.Group();
-                    const coreMat = new window.THREE.MeshBasicMaterial({ color: 0x050505 });
-                    const core = new window.THREE.Mesh(geometry, coreMat);
-                    core.scale.set(0.98, 0.98, 0.98); 
-                    group.add(core);
-                    const edges = new window.THREE.EdgesGeometry(geometry);
-                    const lineMat = new window.THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 1, transparent: true, opacity: 0.8 });
+
+                    if (!noCore) {
+                        const coreMat = new window.THREE.MeshBasicMaterial({
+                            color: 0x030303,
+                            transparent: true,
+                            opacity: 0.85,
+                            side: window.THREE.DoubleSide
+                        });
+                        const core = new window.THREE.Mesh(geometry, coreMat);
+                        core.scale.setScalar(0.98);
+                        group.add(core);
+                    }
+
+                    const edges = new window.THREE.EdgesGeometry(geometry, 15);
+                    const lineMat = new window.THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.4
+                    });
                     const lines = new window.THREE.LineSegments(edges, lineMat);
                     group.add(lines);
+
+                    group.position.set(...position);
                     return group;
                 };
 
-                const heroObj = createWireframeObject(new window.THREE.TorusKnotGeometry(2, 0.5, 128, 16));
-                heroObj.position.set(0, 0, -10);
+                // Create line-based wireframe (for parametric surfaces)
+                const createLineWireframe = (points, position) => {
+                    const group = new window.THREE.Group();
+                    const material = new window.THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.5
+                    });
+                    const geometry = new window.THREE.BufferGeometry().setFromPoints(points);
+                    const line = new window.THREE.Line(geometry, material);
+                    group.add(line);
+                    group.position.set(...position);
+                    return group;
+                };
+
+                // 1. HERO: Nested Hypercube (4D Tesseract projection)
+                const createTesseract = (size, position) => {
+                    const group = new window.THREE.Group();
+                    const s = size;
+
+                    // 4D hypercube vertices projected to 3D
+                    const vertices4D = [];
+                    for (let i = 0; i < 16; i++) {
+                        vertices4D.push([
+                            (i & 1 ? 1 : -1) * s,
+                            (i & 2 ? 1 : -1) * s,
+                            (i & 4 ? 1 : -1) * s,
+                            (i & 8 ? 1 : -1) * s
+                        ]);
+                    }
+
+                    // Project 4D to 3D (perspective projection)
+                    const project4Dto3D = (v4, w = 2.5) => {
+                        const scale = w / (w - v4[3] * 0.5);
+                        return new window.THREE.Vector3(
+                            v4[0] * scale,
+                            v4[1] * scale,
+                            v4[2] * scale
+                        );
+                    };
+
+                    // Edges of hypercube (connect vertices differing by one bit)
+                    const edges = [];
+                    for (let i = 0; i < 16; i++) {
+                        for (let j = i + 1; j < 16; j++) {
+                            const xor = i ^ j;
+                            if (xor && !(xor & (xor - 1))) {
+                                edges.push([i, j]);
+                            }
+                        }
+                    }
+
+                    const lineMat = new window.THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.45
+                    });
+
+                    edges.forEach(([a, b]) => {
+                        const points = [
+                            project4Dto3D(vertices4D[a]),
+                            project4Dto3D(vertices4D[b])
+                        ];
+                        const geo = new window.THREE.BufferGeometry().setFromPoints(points);
+                        const line = new window.THREE.Line(geo, lineMat);
+                        group.add(line);
+                    });
+
+                    // Add vertex spheres
+                    const sphereGeo = new window.THREE.SphereGeometry(0.08, 8, 8);
+                    const sphereMat = new window.THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 });
+                    vertices4D.forEach(v => {
+                        const sphere = new window.THREE.Mesh(sphereGeo, sphereMat);
+                        const pos = project4Dto3D(v);
+                        sphere.position.copy(pos);
+                        group.add(sphere);
+                    });
+
+                    group.position.set(...position);
+                    return group;
+                };
+
+                // 2. PROJECTS: Klein Bottle (impossible surface)
+                const createKleinBottle = (position) => {
+                    const group = new window.THREE.Group();
+                    const points = [];
+                    const uSegments = 60;
+                    const vSegments = 30;
+
+                    for (let i = 0; i <= uSegments; i++) {
+                        const u = (i / uSegments) * Math.PI * 2;
+                        for (let j = 0; j <= vSegments; j++) {
+                            const v = (j / vSegments) * Math.PI * 2;
+
+                            // Klein bottle parametric equations (figure-8 immersion)
+                            const a = 2.5;
+                            let x, y, z;
+
+                            if (u < Math.PI) {
+                                x = 3 * Math.cos(u) * (1 + Math.sin(u)) + (2 * (1 - Math.cos(u) / 2)) * Math.cos(u) * Math.cos(v);
+                                z = -8 * Math.sin(u) - 2 * (1 - Math.cos(u) / 2) * Math.sin(u) * Math.cos(v);
+                            } else {
+                                x = 3 * Math.cos(u) * (1 + Math.sin(u)) + (2 * (1 - Math.cos(u) / 2)) * Math.cos(v + Math.PI);
+                                z = -8 * Math.sin(u);
+                            }
+                            y = -2 * (1 - Math.cos(u) / 2) * Math.sin(v);
+
+                            points.push(new window.THREE.Vector3(x * 0.18, y * 0.18, z * 0.18));
+                        }
+                    }
+
+                    // Create line strips
+                    const lineMat = new window.THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.35
+                    });
+
+                    // U-direction lines
+                    for (let j = 0; j <= vSegments; j += 3) {
+                        const linePoints = [];
+                        for (let i = 0; i <= uSegments; i++) {
+                            linePoints.push(points[i * (vSegments + 1) + j]);
+                        }
+                        const geo = new window.THREE.BufferGeometry().setFromPoints(linePoints);
+                        group.add(new window.THREE.Line(geo, lineMat));
+                    }
+
+                    // V-direction lines
+                    for (let i = 0; i <= uSegments; i += 3) {
+                        const linePoints = [];
+                        for (let j = 0; j <= vSegments; j++) {
+                            linePoints.push(points[i * (vSegments + 1) + j]);
+                        }
+                        const geo = new window.THREE.BufferGeometry().setFromPoints(linePoints);
+                        group.add(new window.THREE.Line(geo, lineMat));
+                    }
+
+                    group.position.set(...position);
+                    group.scale.setScalar(1.2);
+                    return group;
+                };
+
+                // 3. WRITING: Möbius Trefoil (twisted impossible loop)
+                const createMobiusTrefoil = (position) => {
+                    const group = new window.THREE.Group();
+                    const segments = 200;
+                    const tubeSegments = 12;
+                    const radius = 2;
+                    const tube = 0.5;
+
+                    const lineMat = new window.THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.4
+                    });
+
+                    // Create trefoil knot with Möbius twist
+                    for (let t = 0; t < tubeSegments; t++) {
+                        const points = [];
+                        const theta = (t / tubeSegments) * Math.PI * 2;
+
+                        for (let i = 0; i <= segments; i++) {
+                            const u = (i / segments) * Math.PI * 2;
+
+                            // Trefoil knot parametric
+                            const p = 2, q = 3;
+                            const r = Math.cos(q * u) + 2;
+                            const x = r * Math.cos(p * u);
+                            const y = r * Math.sin(p * u);
+                            const z = -Math.sin(q * u);
+
+                            // Add Möbius twist (rotation depends on position along curve)
+                            const twist = u * 1.5; // 1.5 twists
+                            const tubeX = tube * Math.cos(theta + twist);
+                            const tubeY = tube * Math.sin(theta + twist);
+
+                            // Calculate tangent and normal for tube placement
+                            const eps = 0.01;
+                            const u2 = u + eps;
+                            const r2 = Math.cos(q * u2) + 2;
+                            const tx = r2 * Math.cos(p * u2) - x;
+                            const ty = r2 * Math.sin(p * u2) - y;
+                            const tz = -Math.sin(q * u2) - z;
+                            const tlen = Math.sqrt(tx*tx + ty*ty + tz*tz);
+
+                            // Simplified normal calculation
+                            const nx = -ty / tlen;
+                            const ny = tx / tlen;
+                            const nz = 0;
+
+                            const bx = ty * nz - tz * ny;
+                            const by = tz * nx - tx * nz;
+                            const bz = tx * ny - ty * nx;
+                            const blen = Math.sqrt(bx*bx + by*by + bz*bz) || 1;
+
+                            points.push(new window.THREE.Vector3(
+                                x + tubeX * nx + tubeY * bx / blen,
+                                y + tubeX * ny + tubeY * by / blen,
+                                z + tubeX * nz + tubeY * bz / blen
+                            ));
+                        }
+
+                        const geo = new window.THREE.BufferGeometry().setFromPoints(points);
+                        group.add(new window.THREE.Line(geo, lineMat));
+                    }
+
+                    // Add longitudinal lines
+                    for (let i = 0; i < segments; i += 10) {
+                        const points = [];
+                        const u = (i / segments) * Math.PI * 2;
+
+                        const p = 2, q = 3;
+                        const r = Math.cos(q * u) + 2;
+                        const x = r * Math.cos(p * u);
+                        const y = r * Math.sin(p * u);
+                        const z = -Math.sin(q * u);
+
+                        for (let t = 0; t <= tubeSegments; t++) {
+                            const theta = (t / tubeSegments) * Math.PI * 2;
+                            const twist = u * 1.5;
+                            const tubeX = tube * Math.cos(theta + twist);
+                            const tubeY = tube * Math.sin(theta + twist);
+
+                            const eps = 0.01;
+                            const u2 = u + eps;
+                            const r2 = Math.cos(q * u2) + 2;
+                            const tx = r2 * Math.cos(p * u2) - x;
+                            const ty = r2 * Math.sin(p * u2) - y;
+                            const tlen = Math.sqrt(tx*tx + ty*ty + 0.01);
+
+                            const nx = -ty / tlen;
+                            const ny = tx / tlen;
+                            const bx = ty * 0 - 0 * ny;
+                            const by = 0 * nx - tx * 0;
+                            const bz = tx * ny - ty * nx;
+                            const blen = Math.sqrt(bx*bx + by*by + bz*bz) || 1;
+
+                            points.push(new window.THREE.Vector3(
+                                x + tubeX * nx + tubeY * bx / blen,
+                                y + tubeX * ny + tubeY * by / blen,
+                                z + tubeY * bz / blen
+                            ));
+                        }
+
+                        const geo = new window.THREE.BufferGeometry().setFromPoints(points);
+                        group.add(new window.THREE.Line(geo, lineMat));
+                    }
+
+                    group.position.set(...position);
+                    group.scale.setScalar(0.7);
+                    return group;
+                };
+
+                // 4. CONTACT: Recursive Stellated Structure (fractal-like)
+                const createStellatedFractal = (position) => {
+                    const group = new window.THREE.Group();
+
+                    const lineMat = new window.THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.4
+                    });
+
+                    // Create stellated icosahedron with nested structure
+                    const phi = (1 + Math.sqrt(5)) / 2;
+                    const icosaVertices = [
+                        [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+                        [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+                        [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
+                    ].map(v => new window.THREE.Vector3(...v).normalize().multiplyScalar(2));
+
+                    const icosaFaces = [
+                        [0,11,5], [0,5,1], [0,1,7], [0,7,10], [0,10,11],
+                        [1,5,9], [5,11,4], [11,10,2], [10,7,6], [7,1,8],
+                        [3,9,4], [3,4,2], [3,2,6], [3,6,8], [3,8,9],
+                        [4,9,5], [2,4,11], [6,2,10], [8,6,7], [9,8,1]
+                    ];
+
+                    // Draw stellated spikes and inner structure
+                    const drawLevel = (verts, faces, scale, depth) => {
+                        if (depth <= 0) return;
+
+                        faces.forEach(face => {
+                            const [a, b, c] = face;
+                            const va = verts[a].clone().multiplyScalar(scale);
+                            const vb = verts[b].clone().multiplyScalar(scale);
+                            const vc = verts[c].clone().multiplyScalar(scale);
+
+                            // Face edges
+                            [[va,vb], [vb,vc], [vc,va]].forEach(([p1, p2]) => {
+                                const geo = new window.THREE.BufferGeometry().setFromPoints([p1, p2]);
+                                group.add(new window.THREE.Line(geo, lineMat));
+                            });
+
+                            // Stellate: spike from center
+                            const center = va.clone().add(vb).add(vc).divideScalar(3);
+                            const spike = center.clone().normalize().multiplyScalar(scale * 1.6);
+
+                            [[va, spike], [vb, spike], [vc, spike]].forEach(([p1, p2]) => {
+                                const geo = new window.THREE.BufferGeometry().setFromPoints([p1, p2]);
+                                group.add(new window.THREE.Line(geo, lineMat));
+                            });
+                        });
+
+                        // Inner nested structure
+                        drawLevel(verts, faces, scale * 0.5, depth - 1);
+                    };
+
+                    drawLevel(icosaVertices, icosaFaces, 1, 2);
+
+                    group.position.set(...position);
+                    return group;
+                };
+
+                // Create the impossible objects
+                const heroObj = createTesseract(1.3, [0, 0, -8]);
                 world.add(heroObj);
 
-                const projObj = createWireframeObject(new window.THREE.IcosahedronGeometry(3, 1));
-                projObj.position.set(-6, 2, -25);
-                world.add(projObj);
+                const workObj = createKleinBottle([-5, 1, -28]);
+                world.add(workObj);
 
-                const skillObj = createWireframeObject(new window.THREE.OctahedronGeometry(3, 0));
-                skillObj.position.set(6, -2, -40);
-                world.add(skillObj);
+                const writingObj = createMobiusTrefoil([5, -1, -48]);
+                world.add(writingObj);
 
-                const contactObj = createWireframeObject(new window.THREE.IcosahedronGeometry(2, 2));
-                contactObj.position.set(0, 0, -55);
+                const contactObj = createStellatedFractal([0, 0, -68]);
                 world.add(contactObj);
 
-                // --- ANIMATION ---
+                // Scroll handling with adaptive sensitivity
                 let currentScroll = 0;
                 let targetScroll = 0;
 
+                // Sensitivity detection based on deltaMode and patterns
+                let isTrackpad = false;
+                let lastScrollTime = 0;
+                let scrollCount = 0;
+
                 const onWheel = (e) => {
-                    targetScroll += e.deltaY * 0.03;
+                    const now = performance.now();
+                    const timeDelta = now - lastScrollTime;
+                    lastScrollTime = now;
+
+                    // Detect trackpad vs mouse:
+                    // - Trackpad: deltaMode = 0, frequent small events, smooth values
+                    // - Mouse: deltaMode = 0 or 1, larger discrete jumps, less frequent
+                    if (timeDelta < 50 && Math.abs(e.deltaY) < 60) {
+                        scrollCount++;
+                        if (scrollCount > 3) isTrackpad = true;
+                    } else if (Math.abs(e.deltaY) >= 100) {
+                        isTrackpad = false;
+                        scrollCount = 0;
+                    }
+
+                    // Adaptive multiplier
+                    let multiplier;
+                    if (isTrackpad) {
+                        multiplier = 0.04; // Trackpad: more responsive
+                    } else {
+                        multiplier = 0.006; // Mouse: much longer journey
+                    }
+
+                    // Apply scroll
+                    targetScroll += e.deltaY * multiplier;
                     targetScroll = Math.max(0, Math.min(targetScroll, 100));
-                    window.currentScrollVelocity = Math.min(Math.abs(e.deltaY), 50); 
+
+                    // Set direction and velocity for starfield
+                    window.scrollDirection = e.deltaY > 0 ? 1 : -1;
+                    window.scrollVelocity = Math.min(Math.abs(e.deltaY) * (isTrackpad ? 0.3 : 0.15), 25);
+
                     clearTimeout(window.scrollTimeout);
                     window.scrollTimeout = setTimeout(() => {
-                        window.currentScrollVelocity = 0;
-                    }, 100);
+                        window.scrollVelocity = 0;
+                        window.scrollDirection = 0;
+                    }, 150);
                 };
                 window.addEventListener('wheel', onWheel);
 
+                // Animation loop
                 const animate = (time) => {
                     requestAnimationFrame(animate);
-                    currentScroll += (targetScroll - currentScroll) * 0.04;
+
+                    // Smooth scroll interpolation
+                    currentScroll += (targetScroll - currentScroll) * 0.06;
                     setScrollProgress(currentScroll);
 
-                    const zPos = -(currentScroll / 100) * 50; 
-                    camera.position.z = zPos;
-                    camera.position.y = Math.sin(time * 0.0005) * 0.5; 
-                    camera.lookAt(0, 0, zPos - 20);
+                    // Camera movement through space
+                    const zPos = -(currentScroll / 100) * 65;
+                    camera.position.z = zPos + 5;
+                    camera.position.y = Math.sin(time * 0.0003) * 0.3;
+                    camera.lookAt(0, 0, zPos - 15);
 
-                    const t = time * 0.0005;
-                    
-                    // Rotate Objects
-                    heroObj.rotation.x = t; heroObj.rotation.y = t * 1.5;
-                    projObj.rotation.x = -t; projObj.rotation.z = t;
-                    skillObj.rotation.y = t * 0.8;
-                    contactObj.rotation.x = t * 1.2;
+                    // Object rotations
+                    const t = time * 0.0003;
+                    heroObj.rotation.x = t;
+                    heroObj.rotation.y = t * 0.7;
 
-                    // Rotate Galaxy (Slow spin)
-                    galaxy.rotation.y = t * 0.1;
-                    // Move Galaxy with camera slightly to create parallax
-                    galaxy.position.z = -20 + zPos * 0.8; 
+                    workObj.rotation.x = -t * 0.5;
+                    workObj.rotation.z = t * 0.8;
 
-                    if (currentScroll < 20) setSection(0);
-                    else if (currentScroll < 50) setSection(1);
-                    else if (currentScroll < 80) setSection(2);
-                    else setSection(3);
+                    writingObj.rotation.y = t * 0.6;
+                    writingObj.rotation.x = t * 0.4;
+
+                    contactObj.rotation.x = t * 0.5;
+                    contactObj.rotation.y = t * 0.7;
+
+                    // Galaxy rotation (faster, more dynamic)
+                    galaxy.rotation.y = t * 0.15;
+                    galaxy.position.z = -20 + zPos * 0.4;
+
+                    // Section detection (5 sections)
+                    if (currentScroll < 15) setSection(0);
+                    else if (currentScroll < 35) setSection(1);
+                    else if (currentScroll < 55) setSection(2);
+                    else if (currentScroll < 80) setSection(3);
+                    else setSection(4);
 
                     renderer.render(scene, camera);
                 };
                 animate(0);
 
+                // Resize handler
                 const handleResize = () => {
                     camera.aspect = window.innerWidth / window.innerHeight;
                     camera.updateProjectionMatrix();
@@ -485,22 +1231,26 @@
                 };
                 window.addEventListener('resize', handleResize);
 
+                // Hide loader
                 setTimeout(() => {
-                    const l = document.getElementById('loader');
-                    if(l) l.style.opacity = '0';
-                    setTimeout(()=> l?.remove(), 1000);
-                }, 1000);
+                    const loader = document.getElementById('loader');
+                    if (loader) {
+                        loader.style.opacity = '0';
+                        setTimeout(() => loader.remove(), 800);
+                    }
+                }, 800);
 
                 return () => {
                     window.removeEventListener('wheel', onWheel);
                     window.removeEventListener('resize', handleResize);
                     container.innerHTML = '';
-                }
+                };
             }, []);
 
             return <div id="three-canvas"></div>;
         };
 
+        // --- MAIN APP ---
         const App = () => {
             const [mounted, setMounted] = useState(false);
             const [activeSection, setActiveSection] = useState(0);
@@ -510,157 +1260,451 @@
 
             useEffect(() => {
                 const onReady = () => setMounted(true);
-                if(window.THREE) setMounted(true);
+                if (window.THREE) setMounted(true);
                 else window.addEventListener('three-ready', onReady);
                 return () => window.removeEventListener('three-ready', onReady);
             }, []);
 
-            if(!mounted) return null;
+            if (!mounted) return null;
 
             return (
                 <>
                     <StarfieldBackground />
                     <ThreeScene setSection={setActiveSection} setScrollProgress={setScrollProgress} />
 
+                    {/* Navigation */}
                     <nav className="fixed top-0 w-full p-6 md:p-8 flex justify-between items-center z-50">
-                        <div className="font-bold tracking-widest text-sm font-['Manrope'] text-white">R.PISTÓN</div>
-                        <div className="flex gap-4">
-                            <button onClick={() => setLang(lang === 'es' ? 'en' : 'es')} className="minimal-btn interactive">
-                                <i className="gg-globe-alt"></i> {lang === 'es' ? 'EN' : 'ES'}
-                            </button>
-                        </div>
+                        <span className="text-sm text-muted tracking-wide">R. PISTÓN</span>
+                        <button
+                            onClick={() => setLang(l => l === 'es' ? 'en' : 'es')}
+                            className="text-xs text-dim hover:text-white transition-colors interactive px-3 py-1"
+                        >
+                            {lang === 'es' ? 'EN' : 'ES'}
+                        </button>
                     </nav>
 
-                    <div className="progress-line">
-                        <div className="progress-indicator" style={{ top: `${scrollProgress}%` }}></div>
+                    {/* Progress indicator - 5 dots for 5 sections */}
+                    <div className="fixed right-8 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20">
+                        {[0, 1, 2, 3, 4].map(i => (
+                            <div
+                                key={i}
+                                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                                    activeSection === i
+                                        ? 'bg-white scale-150 shadow-[0_0_8px_rgba(255,255,255,0.6)]'
+                                        : 'bg-white/20 hover:bg-white/40'
+                                }`}
+                            />
+                        ))}
                     </div>
 
-                    <AnimatePresence>
-                        {activeSection === 0 && (
-                            <motion.div 
-                                className="overlay-layer items-center text-center"
-                                initial={{ opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, filter: "blur(10px)", scale: 1.1 }}
-                                transition={{ duration: 0.8 }}
-                            >
-                                <h1 className="hero-title serif-font">{t.hero.line1}</h1>
-                                <h1 className="hero-title serif-font italic transform -translate-y-2 md:-translate-y-4 text-gray-300">{t.hero.line2}</h1>
-                                <div className="mt-8 p-6 glass-ui max-w-lg">
-                                    <p className="text-sm md:text-lg font-medium leading-relaxed text-gray-200">
-                                        {t.intro}
-                                    </p>
-                                </div>
-                                <div className="mt-8 flex gap-2">
-                                    <span className="tag">Full Stack</span>
-                                    <span className="tag">Problem Solver</span>
-                                    <span className="tag">Cloud Native</span>
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                    {/* 0 - HERO */}
+                    <div
+                        className={`overlay-layer items-center justify-center text-center transition-all duration-700 ${
+                            activeSection === 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                        }`}
+                    >
+                        <div className="hero-overlay hero-backdrop">
+                            <span className="hero-title serif name-first">{t.hero.line1}</span>
+                            <span className="hero-title serif name-last">{t.hero.line2}</span>
+                        </div>
+                        <p className="text-neutral-500 text-xs mt-8 tracking-[0.3em] uppercase">{t.location}</p>
+                    </div>
 
-                    <AnimatePresence>
-                        {activeSection === 1 && (
-                            <motion.div 
-                                className="overlay-layer items-end pr-[5%] md:pr-[10%]"
-                                initial={{ opacity: 0, x: 50 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -50 }}
-                                transition={{ duration: 0.8 }}
-                            >
-                                <div className="w-full max-w-2xl">
-                                    <div className="flex items-center gap-4 mb-8">
-                                        <h2 className="text-4xl serif-font text-white">{t.sections[1]}</h2>
-                                        <div className="h-[1px] bg-white/20 flex-grow"></div>
+                    {/* 1 - ABOUT */}
+                    <div
+                        className={`overlay-layer items-center justify-center transition-all duration-700 ${
+                            activeSection === 1 ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                        }`}
+                    >
+                        <div className="content-card max-w-3xl w-full interactive">
+                            {/* Background and effects */}
+                            <div className="card-inner-bg"></div>
+                            <div className="glow-effect"></div>
+                            <div className="scan-line"></div>
+                            <div className="grid-overlay"></div>
+
+                            <div className="relative z-10">
+                                {/* Header with geometric icon */}
+                                <div className="flex items-start gap-4 mb-6">
+                                    <div className="geo-icon text-white/50 shrink-0 mt-1">
+                                        <svg viewBox="0 0 32 32">
+                                            <polygon points="16,2 30,12 30,22 16,32 2,22 2,12" />
+                                            <line x1="16" y1="2" x2="16" y2="32" />
+                                            <line x1="2" y1="12" x2="30" y2="22" />
+                                            <line x1="30" y1="12" x2="2" y2="22" />
+                                        </svg>
                                     </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {t.projects.map((p) => (
-                                            <div key={p.id} className="glass-ui interactive group cursor-default">
-                                                <div className="flex justify-between items-start mb-4">
-                                                    <div className="text-white">
-                                                        <i className={`${p.icon} gg-icon`}></i>
-                                                    </div>
-                                                    <i className="gg-arrow-top-right text-gray-500 group-hover:text-white"></i>
+                                    <div>
+                                        <p className="card-title text-xl md:text-2xl leading-relaxed font-light">
+                                            {t.about.intro}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <p className="card-text text-sm md:text-base leading-relaxed mb-10 pl-12">
+                                    {t.about.description}
+                                </p>
+
+                                {/* Areas grid with icons */}
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10">
+                                    {t.about.areas.map((area, i) => (
+                                        <div key={i} className="area-card group">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <div className="geo-icon w-5 h-5 text-white/40 group-hover:text-white/60 transition-colors">
+                                                    {i === 0 && (
+                                                        <svg viewBox="0 0 20 20">
+                                                            <rect x="3" y="3" width="14" height="14" rx="1" />
+                                                            <line x1="3" y1="8" x2="17" y2="8" />
+                                                            <line x1="8" y1="8" x2="8" y2="17" />
+                                                        </svg>
+                                                    )}
+                                                    {i === 1 && (
+                                                        <svg viewBox="0 0 20 20">
+                                                            <rect x="2" y="4" width="16" height="12" rx="1" />
+                                                            <line x1="2" y1="8" x2="18" y2="8" />
+                                                            <circle cx="5" cy="6" r="1" fill="currentColor" />
+                                                        </svg>
+                                                    )}
+                                                    {i === 2 && (
+                                                        <svg viewBox="0 0 20 20">
+                                                            <path d="M10 2 L18 6 L18 14 L10 18 L2 14 L2 6 Z" />
+                                                            <circle cx="10" cy="10" r="3" />
+                                                        </svg>
+                                                    )}
+                                                    {i === 3 && (
+                                                        <svg viewBox="0 0 20 20">
+                                                            <ellipse cx="10" cy="10" rx="8" ry="4" />
+                                                            <ellipse cx="10" cy="10" rx="8" ry="4" transform="rotate(60 10 10)" />
+                                                            <ellipse cx="10" cy="10" rx="8" ry="4" transform="rotate(120 10 10)" />
+                                                        </svg>
+                                                    )}
                                                 </div>
-                                                <h3 className="font-bold text-xl mb-1 text-white">{p.title}</h3>
-                                                <p className="text-xs font-mono text-gray-400 mb-3">{p.type}</p>
-                                                <p className="text-sm text-gray-300 mb-4 leading-snug">{p.desc}</p>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {p.stack.map(s => <span key={s} className="text-[10px] bg-white/10 px-2 py-1 text-gray-300 rounded-sm">{s}</span>)}
-                                                </div>
+                                                <h3 className="text-white text-xs font-medium uppercase tracking-wider">{area.title}</h3>
                                             </div>
+                                            <p className="card-text-secondary text-xs leading-relaxed">{area.desc}</p>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Social links with icons */}
+                                <div className="flex flex-wrap gap-3">
+                                    <a href="https://github.com/rodrigopiston" target="_blank" className="social-link interactive" aria-label="GitHub profile">
+                                        <svg viewBox="0 0 16 16">
+                                            <path d="M8 1C4.13 1 1 4.13 1 8c0 3.09 2 5.71 4.79 6.64.35.06.48-.15.48-.34v-1.2c-1.95.42-2.36-.94-2.36-.94-.32-.81-.78-1.03-.78-1.03-.64-.44.05-.43.05-.43.7.05 1.07.72 1.07.72.63 1.08 1.65.77 2.05.59.06-.46.25-.77.45-.95-1.56-.18-3.2-.78-3.2-3.47 0-.77.27-1.4.72-1.89-.07-.18-.31-.9.07-1.87 0 0 .59-.19 1.93.72a6.7 6.7 0 0 1 3.5 0c1.34-.91 1.93-.72 1.93-.72.38.97.14 1.69.07 1.87.45.49.72 1.12.72 1.89 0 2.7-1.64 3.29-3.21 3.47.25.22.48.65.48 1.31v1.94c0 .19.13.41.49.34A7 7 0 0 0 15 8c0-3.87-3.13-7-7-7z"/>
+                                        </svg>
+                                        GitHub
+                                    </a>
+                                    <a href="https://linkedin.com/in/rodrigopiston" target="_blank" className="social-link interactive" aria-label="LinkedIn profile">
+                                        <svg viewBox="0 0 16 16">
+                                            <rect x="1" y="1" width="14" height="14" rx="2" />
+                                            <line x1="4" y1="6" x2="4" y2="12" />
+                                            <circle cx="4" cy="4" r="1" fill="currentColor" />
+                                            <path d="M7 12V8c0-1 .5-2 2-2s2 1 2 2v4" />
+                                        </svg>
+                                        LinkedIn
+                                    </a>
+                                    <a href="mailto:rodrigopiston@gmail.com" className="social-link interactive" aria-label="Send email">
+                                        <svg viewBox="0 0 16 16">
+                                            <rect x="1" y="3" width="14" height="10" rx="1" />
+                                            <polyline points="1,3 8,9 15,3" />
+                                        </svg>
+                                        Email
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 2 - PROJECTS */}
+                    <div
+                        className={`overlay-layer items-center justify-center transition-all duration-700 ${
+                            activeSection === 2 ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                        }`}
+                    >
+                        <div className="content-card max-w-3xl w-full interactive">
+                            {/* Background and effects */}
+                            <div className="card-inner-bg"></div>
+                            <div className="glow-effect"></div>
+                            <div className="scan-line"></div>
+                            <div className="grid-overlay"></div>
+
+                            <div className="relative z-10">
+                                <div className="section-title">
+                                    <h2>{t.projects.title}</h2>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {t.projects.items.map((item, i) => (
+                                        <article key={i} className="project-card group">
+                                            {/* Project icon based on type */}
+                                            <div className="flex items-start justify-between mb-3">
+                                                <div className="geo-icon w-8 h-8 text-white/30 group-hover:text-white/50 transition-colors">
+                                                    {item.type === 'Enterprise' && (
+                                                        <svg viewBox="0 0 24 24">
+                                                            <rect x="3" y="8" width="18" height="13" rx="1" />
+                                                            <path d="M7 8V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" />
+                                                            <line x1="12" y1="12" x2="12" y2="16" />
+                                                            <line x1="10" y1="14" x2="14" y2="14" />
+                                                        </svg>
+                                                    )}
+                                                    {item.type === 'Healthcare SaaS' && (
+                                                        <svg viewBox="0 0 24 24">
+                                                            <path d="M12 21C12 21 4 14 4 9a4 4 0 0 1 8 0 4 4 0 0 1 8 0c0 5-8 12-8 12z" />
+                                                            <line x1="12" y1="8" x2="12" y2="12" />
+                                                            <line x1="10" y1="10" x2="14" y2="10" />
+                                                        </svg>
+                                                    )}
+                                                    {item.type === 'AgTech SaaS' && (
+                                                        <svg viewBox="0 0 24 24">
+                                                            <circle cx="12" cy="12" r="9" />
+                                                            <path d="M12 3v18M3 12h18" />
+                                                            <ellipse cx="12" cy="12" rx="4" ry="9" />
+                                                        </svg>
+                                                    )}
+                                                    {item.type === 'Game Backend' && (
+                                                        <svg viewBox="0 0 24 24">
+                                                            <rect x="4" y="6" width="16" height="12" rx="2" />
+                                                            <line x1="8" y1="10" x2="8" y2="14" />
+                                                            <line x1="6" y1="12" x2="10" y2="12" />
+                                                            <circle cx="16" cy="10" r="1" />
+                                                            <circle cx="16" cy="14" r="1" />
+                                                        </svg>
+                                                    )}
+                                                </div>
+                                                <span className="type-badge">
+                                                    <span className="w-1 h-1 bg-white/40 rounded-full"></span>
+                                                    {item.type}
+                                                </span>
+                                            </div>
+
+                                            <h3 className="card-title text-lg font-light mb-2 group-hover:text-neutral-100">
+                                                {item.name}
+                                            </h3>
+                                            <p className="card-text-secondary text-sm leading-relaxed">
+                                                {item.desc}
+                                            </p>
+                                        </article>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 3 - WRITING & BOOKS */}
+                    <div
+                        className={`overlay-layer items-center justify-center transition-all duration-700 ${
+                            activeSection === 3 ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                        }`}
+                    >
+                        <div className="flex flex-col md:flex-row gap-6 max-w-4xl w-full px-4">
+                            {/* Writing column */}
+                            <div className="content-card flex-1 interactive">
+                                <div className="card-inner-bg"></div>
+                                <div className="glow-effect"></div>
+                                <div className="scan-line"></div>
+                                <div className="grid-overlay"></div>
+
+                                <div className="relative z-10">
+                                    <div className="flex items-center gap-3 mb-6">
+                                        <div className="geo-icon w-6 h-6 text-white/40">
+                                            <svg viewBox="0 0 24 24">
+                                                <path d="M12 3L2 9l10 6 10-6-10-6z" />
+                                                <path d="M2 15l10 6 10-6" />
+                                                <path d="M2 9v6" />
+                                                <path d="M22 9v6" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <h2 className="text-neutral-400 text-xs tracking-[0.2em] uppercase">{t.writing.title}</h2>
+                                            <p className="text-neutral-600 text-xs">{t.writing.subtitle}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        {t.writing.items.map((item, i) => (
+                                            <article key={i} className="group flex items-center gap-3 p-3 bg-white/[0.03] border border-white/5 hover:border-white/10 hover:bg-white/[0.06] transition-all cursor-pointer">
+                                                <div className="geo-icon w-4 h-4 text-white/30 group-hover:text-white/50 transition-colors shrink-0">
+                                                    <svg viewBox="0 0 16 16">
+                                                        <polygon points="8,1 15,5 15,11 8,15 1,11 1,5" />
+                                                    </svg>
+                                                </div>
+                                                <span className="card-text text-sm flex-1 group-hover:text-white transition-colors">{item.title}</span>
+                                                <time className="card-text-muted text-xs shrink-0">{item.date}</time>
+                                            </article>
                                         ))}
                                     </div>
                                 </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                            </div>
 
-                    <AnimatePresence>
-                        {activeSection === 2 && (
-                            <motion.div 
-                                className="overlay-layer items-start pl-[5%] md:pl-[10%]"
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, filter: "blur(10px)" }}
-                                transition={{ duration: 0.8 }}
-                            >
-                                <div className="glass-ui min-w-[320px] max-w-xl">
-                                    <div className="mb-6 text-white">
-                                        <i className="gg-code-slash gg-icon-lg"></i>
+                            {/* Books column */}
+                            <div className="content-card flex-1 interactive">
+                                <div className="card-inner-bg"></div>
+                                <div className="glow-effect"></div>
+                                <div className="scan-line" style={{animationDelay: '2s'}}></div>
+                                <div className="grid-overlay"></div>
+
+                                <div className="relative z-10">
+                                    <div className="flex items-center gap-3 mb-6">
+                                        <div className="geo-icon w-6 h-6 text-white/40">
+                                            <svg viewBox="0 0 24 24">
+                                                <path d="M4 4h16v16H4z" />
+                                                <path d="M4 4l8 4 8-4" />
+                                                <path d="M12 8v12" />
+                                            </svg>
+                                        </div>
+                                        <h2 className="text-neutral-400 text-xs tracking-[0.2em] uppercase">{t.books.title}</h2>
                                     </div>
-                                    <h2 className="serif-font text-3xl md:text-5xl mb-8 text-white">{t.skills.t1}</h2>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                                        {t.skills.list.map((s, i) => (
-                                            <motion.div 
-                                                key={i}
-                                                initial={{ opacity: 0, x: -20 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                transition={{ delay: i * 0.05 }}
-                                                className="skill-item"
-                                            >
-                                                <i className={`${s.icon} text-gray-500`}></i>
-                                                <span className="text-sm">{s.name}</span>
-                                            </motion.div>
-                                        ))}
+
+                                    <div className="space-y-5">
+                                        {/* Currently reading */}
+                                        <div>
+                                            <p className="text-emerald-400/70 text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+                                                <span className="w-1.5 h-1.5 bg-emerald-400/80 rounded-full animate-pulse"></span>
+                                                {t.books.reading.label}
+                                            </p>
+                                            <div className="space-y-2">
+                                                {t.books.reading.items.map((book, i) => (
+                                                    <a
+                                                        key={i}
+                                                        href={book.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="book-item group"
+                                                    >
+                                                        <div className="flex items-start gap-3">
+                                                            <div className="geo-icon w-4 h-4 text-emerald-400/40 mt-0.5 shrink-0">
+                                                                <svg viewBox="0 0 16 16">
+                                                                    <rect x="2" y="2" width="12" height="12" />
+                                                                    <line x1="5" y1="5" x2="11" y2="5" />
+                                                                    <line x1="5" y1="8" x2="11" y2="8" />
+                                                                    <line x1="5" y1="11" x2="9" y2="11" />
+                                                                </svg>
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="card-text text-sm group-hover:text-white truncate">{book.title}</p>
+                                                                <p className="card-text-muted text-xs">{book.author}</p>
+                                                            </div>
+                                                        </div>
+                                                        <span className="arrow card-text-secondary">→</span>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* Completed */}
+                                        <div>
+                                            <p className="card-text-muted text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+                                                <span className="w-1.5 h-1.5 bg-neutral-500 rounded-full"></span>
+                                                {t.books.completed.label}
+                                            </p>
+                                            <div className="space-y-2">
+                                                {t.books.completed.items.map((book, i) => (
+                                                    <a
+                                                        key={i}
+                                                        href={book.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="book-item group"
+                                                    >
+                                                        <div className="flex items-start gap-3">
+                                                            <div className="geo-icon w-4 h-4 text-white/30 mt-0.5 shrink-0">
+                                                                <svg viewBox="0 0 16 16">
+                                                                    <rect x="2" y="2" width="12" height="12" />
+                                                                    <polyline points="5,8 7,10 11,6" />
+                                                                </svg>
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="card-text-secondary text-sm group-hover:text-white truncate">{book.title}</p>
+                                                                <p className="card-text-muted text-xs">{book.author}</p>
+                                                            </div>
+                                                        </div>
+                                                        <span className="arrow card-text-muted">→</span>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                            </div>
+                        </div>
+                    </div>
 
-                    <AnimatePresence>
-                        {activeSection === 3 && (
-                            <motion.div 
-                                className="overlay-layer items-center justify-center"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                            >
-                                <div className="glass-ui p-12 text-center interactive">
-                                    <h2 className="serif-font text-4xl mb-4 text-white">Let's Connect</h2>
-                                    <p className="text-gray-400 mb-8 max-w-md mx-auto">
-                                        ¿Listo para construir el próximo gran sistema?
-                                    </p>
-                                    <div className="flex flex-col md:flex-row gap-4 justify-center">
-                                        <a href="https://linkedin.com/in/rodrigopiston" target="_blank" className="minimal-btn">
-                                            <i className="gg-profile"></i> LinkedIn
-                                        </a>
-                                        <a href="https://github.com/rodrigopiston" target="_blank" className="minimal-btn">
-                                            <i className="gg-git-fork"></i> GitHub
-                                        </a>
-                                        <a href="mailto:rodrigopiston@gmail.com" className="minimal-btn">
-                                            <i className="gg-mail"></i> Email
-                                        </a>
+                    {/* 4 - CONTACT */}
+                    <div
+                        className={`overlay-layer items-center justify-center transition-all duration-700 ${
+                            activeSection === 4 ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                        }`}
+                    >
+                        <div className="content-card text-center max-w-lg interactive">
+                            {/* Background and effects */}
+                            <div className="card-inner-bg"></div>
+                            <div className="glow-effect"></div>
+                            <div className="scan-line"></div>
+                            <div className="grid-overlay"></div>
+
+                            <div className="relative z-10">
+                                {/* Geometric decoration */}
+                                <div className="flex justify-center mb-8">
+                                    <div className="geo-icon w-16 h-16 text-white/30">
+                                        <svg viewBox="0 0 64 64">
+                                            <polygon points="32,4 60,20 60,44 32,60 4,44 4,20" />
+                                            <polygon points="32,12 52,24 52,40 32,52 12,40 12,24" />
+                                            <polygon points="32,20 44,28 44,36 32,44 20,36 20,28" />
+                                            <circle cx="32" cy="32" r="4" />
+                                        </svg>
                                     </div>
                                 </div>
-                                <footer className="absolute bottom-6 text-[10px] text-gray-600 tracking-widest uppercase">
-                                    Rodrigo Pistón &copy; 2025
-                                </footer>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+
+                                <div className="section-title justify-center">
+                                    <h2>{t.contact.title}</h2>
+                                </div>
+
+                                <p className="card-text text-sm mb-8">{t.contact.text}</p>
+
+                                <a
+                                    href="mailto:rodrigopiston@gmail.com"
+                                    className="inline-flex items-center gap-3 text-white text-xl md:text-2xl hover:text-neutral-300 transition-colors group"
+                                    aria-label="Send email to rodrigopiston@gmail.com"
+                                >
+                                    <div className="geo-icon w-6 h-6 text-white/40 group-hover:text-white/60 transition-colors">
+                                        <svg viewBox="0 0 24 24">
+                                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                                            <polyline points="2,4 12,14 22,4" />
+                                        </svg>
+                                    </div>
+                                    rodrigopiston@gmail.com
+                                </a>
+
+                                <div className="mt-10 pt-8 border-t border-white/10 flex justify-center gap-4">
+                                    <a href="https://github.com/rodrigopiston" target="_blank" className="social-link" aria-label="GitHub profile">
+                                        <svg viewBox="0 0 16 16">
+                                            <path d="M8 1C4.13 1 1 4.13 1 8c0 3.09 2 5.71 4.79 6.64.35.06.48-.15.48-.34v-1.2c-1.95.42-2.36-.94-2.36-.94-.32-.81-.78-1.03-.78-1.03-.64-.44.05-.43.05-.43.7.05 1.07.72 1.07.72.63 1.08 1.65.77 2.05.59.06-.46.25-.77.45-.95-1.56-.18-3.2-.78-3.2-3.47 0-.77.27-1.4.72-1.89-.07-.18-.31-.9.07-1.87 0 0 .59-.19 1.93.72a6.7 6.7 0 0 1 3.5 0c1.34-.91 1.93-.72 1.93-.72.38.97.14 1.69.07 1.87.45.49.72 1.12.72 1.89 0 2.7-1.64 3.29-3.21 3.47.25.22.48.65.48 1.31v1.94c0 .19.13.41.49.34A7 7 0 0 0 15 8c0-3.87-3.13-7-7-7z"/>
+                                        </svg>
+                                        GitHub
+                                    </a>
+                                    <a href="https://linkedin.com/in/rodrigopiston" target="_blank" className="social-link" aria-label="LinkedIn profile">
+                                        <svg viewBox="0 0 16 16">
+                                            <rect x="1" y="1" width="14" height="14" rx="2" />
+                                            <line x1="4" y1="6" x2="4" y2="12" />
+                                            <circle cx="4" cy="4" r="1" fill="currentColor" />
+                                            <path d="M7 12V8c0-1 .5-2 2-2s2 1 2 2v4" />
+                                        </svg>
+                                        LinkedIn
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Scroll hint */}
+                    <div
+                        className={`fixed bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 transition-opacity duration-500 ${
+                            activeSection === 0 ? 'opacity-100' : 'opacity-0'
+                        }`}
+                    >
+                        <span className="text-dim text-[10px] tracking-[0.4em] uppercase">scroll</span>
+                        <div className="w-[1px] h-8 bg-gradient-to-b from-white/50 to-transparent"></div>
+                    </div>
                 </>
             );
         };
